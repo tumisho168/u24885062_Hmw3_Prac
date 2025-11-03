@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+ <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <edmx:Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <!-- Diagram content (shape and connector positions) -->
+    <edmx:Diagrams>
+      <Diagram DiagramId="f9bfc186ae4841609a946fc209da78d2" Name="Diagram1" ZoomLevel="97">
+        <EntityTypeShape EntityType="BikeStoresModel.brands" Width="1.5" PointX="1.5" PointY="9.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="BikeStoresModel.categories" Width="1.5" PointX="1.5" PointY="16.875" IsExpanded="true" />
+        <EntityTypeShape EntityType="BikeStoresModel.products" Width="1.5" PointX="0.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="BikeStoresModel.stocks" Width="1.5" PointX="3" PointY="6.25" IsExpanded="true" />
+        <EntityTypeShape EntityType="BikeStoresModel.customers" Width="1.5" PointX="3" PointY="2.25" IsExpanded="true" />
+        <EntityTypeShape EntityType="BikeStoresModel.order_items" Width="1.5" PointX="7.5" PointY="9.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="BikeStoresModel.orders" Width="1.5" PointX="5.25" PointY="9" IsExpanded="true" />
+        <EntityTypeShape EntityType="BikeStoresModel.staffs" Width="1.5" PointX="3" PointY="12.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="BikeStoresModel.stores" Width="1.5" PointX="0.75" PointY="5.625" IsExpanded="true" />
+        <AssociationConnector Association="BikeStoresModel.FK__products__brand___35BCFE0A" ManuallyRouted="false" />
+        <AssociationConnector Association="BikeStoresModel.FK__products__catego__36B12243" ManuallyRouted="false" />
+        <AssociationConnector Association="BikeStoresModel.FK__order_ite__produ__3A81B327" ManuallyRouted="true" >
+          <ConnectorPoint PointX="2.25" PointY="0.75" />
+          <ConnectorPoint PointX="2.25" PointY="0.201952095978724" />
+          <ConnectorPoint PointX="10.642663972917944" PointY="0.201952095978724" />
+          <ConnectorPoint PointX="10.642663972917944" PointY="3.5077118841376311" />
+          <ConnectorPoint PointX="13.843643667642027" PointY="3.5077118841376311" />
+          <ConnectorPoint PointX="13.843643667642027" PointY="4.6682511014308936" />
+          <ConnectorPoint PointX="10.234574750531465" PointY="4.6682511014308936" />
+          <ConnectorPoint PointX="10.234574750531465" PointY="5.896192275491" />
+          <ConnectorPoint PointX="12.553201755974442" PointY="5.896192275491" />
+          <ConnectorPoint PointX="12.553201755974442" PointY="8.3030551188151058" />
+          <ConnectorPoint PointX="13.145113250706345" PointY="8.3030551188151058" />
+          <ConnectorPoint PointX="14.911576458066625" PointY="10.428969839966486" />
+          <ConnectorPoint PointX="15.018091108836312" PointY="10.557158790150149" />
+          <ConnectorPoint PointX="20.924392670858651" PointY="17.665313313802088" />
+          <ConnectorPoint PointX="14.964833783451468" PointY="17.665313313802088" />
+          <ConnectorPoint PointX="14.964833783451468" PointY="8.62119557294071" />
+          <ConnectorPoint PointX="13.492795572921699" PointY="8.62119557294071" />
+          <ConnectorPoint PointX="13.326128906255031" PointY="8.62119557294071" />
+          <ConnectorPoint PointX="10.029279420152307" PointY="8.62119557294071" />
+          <ConnectorPoint PointX="10.029279420152307" PointY="6.7659375" />
+          <ConnectorPoint PointX="8.25" PointY="6.7659375" />
+          <ConnectorPoint PointX="8.25" PointY="9.3749999999999645" />
+        </AssociationConnector>
+        <AssociationConnector Association="BikeStoresModel.FK__stocks__product___37A5467C" ManuallyRouted="false" />
+        <AssociationConnector Association="BikeStoresModel.FK__stocks__store_id__38996AB5" ManuallyRouted="false" />
+        <AssociationConnector Association="BikeStoresModel.FK__orders__customer__3B75D760" ManuallyRouted="false" />
+        <AssociationConnector Association="BikeStoresModel.FK__order_ite__order__398D8EEE" ManuallyRouted="false" />
+        <AssociationConnector Association="BikeStoresModel.FK__orders__staff_id__3C69FB99" ManuallyRouted="false" />
+        <AssociationConnector Association="BikeStoresModel.FK__orders__store_id__3D5E1FD2" ManuallyRouted="false" />
+        <AssociationConnector Association="BikeStoresModel.FK__staffs__manager___3E52440B" ManuallyRouted="false" />
+        <AssociationConnector Association="BikeStoresModel.FK__staffs__store_id__3F466844" ManuallyRouted="false" />
+      </Diagram>
+    </edmx:Diagrams>
+  </edmx:Designer>
+</edmx:Edmx>

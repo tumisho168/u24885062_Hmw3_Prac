@@ -1,0 +1,389 @@
+﻿@model Hmw3.Models.HomeViewModel
+@{
+    ViewBag.Title = "Home";
+}
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<h2>Welcome to our Bikestore</h2>
+<div class="row">
+    <!-- STAFF SECTION -->
+    <div class="col-md-4">
+        <div class="row">
+            <div class="col-md-6">
+                <h3>Staff</h3>
+            </div>
+            <div class="col-md-6">
+                <button type="button" class="btn btn-success mb-2" data-bs-toggle="modal" data-bs-target="#createStaffModal">
+                    Create Staff
+                </button>
+
+            </div>
+        </div>
+
+        @{
+            var staff = Model.StaffList.ElementAtOrDefault(Model.StaffPage - 1);
+        }
+        @if (staff != null)
+        {
+            <div class="card p-3 mb-3">
+                <p><strong>Name:</strong> @staff.first_name @staff.last_name</p>
+                <p><strong>Email:</strong> @staff.email</p>
+                <p><strong>Phone:</strong> @staff.phone</p>
+                <p><strong>Store:</strong> @staff.stores.store_name</p>
+                <p><strong>Manager:</strong> @(staff.staffs2 != null ? staff.staffs2.first_name + " " + staff.staffs2.last_name : "N/A")</p>
+
+                <h6>Products Sold Summary:</h6>
+                @if (staff.orders != null && staff.orders.Any())
+                {
+                    var summary = staff.orders
+                        .SelectMany(o => o.order_items)
+                        .GroupBy(i => i.products.product_name)
+                        .Select(g => new { Product = g.Key, TotalQty = g.Sum(i => i.quantity) })
+                        .OrderByDescending(x => x.TotalQty)
+                        .Take(3)
+                        .ToList();
+
+                    <ul>
+                        @foreach (var s in summary)
+                        {
+                            <li>@s.Product - Total Sold: @s.TotalQty</li>
+                        }
+                    </ul>
+
+                    if (staff.orders.SelectMany(o => o.order_items).Count() > 3)
+                    {
+                        <small class="text-muted">...and more</small>
+                    }
+                }
+
+            </div>
+            
+                int pageSize = 1; 
+                int totalStaff = Model.StaffList.Count;
+                int totalPages = (int)Math.Ceiling((double)totalStaff / pageSize);
+                int currentPage = Model.StaffPage;
+
+                int maxPagesToShow = 5; 
+                int startPage = Math.Max(currentPage - 2, 1);
+                int endPage = Math.Min(startPage + maxPagesToShow - 1, totalPages);
+                if (endPage - startPage + 1 < maxPagesToShow)
+                {
+                    startPage = Math.Max(endPage - maxPagesToShow + 1, 1);
+                }
+            
+
+            <nav>
+                <ul class="pagination">
+                    <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                        <a class="page-link"
+                           href="@Url.Action("Index", new { staffPage = currentPage - 1, customerPage = Model.CustomerPage, productPage = Model.ProductPage, ProductFilterBrand = Model.ProductFilterBrand, ProductFilterCategory = Model.ProductFilterCategory })">
+                            &laquo;
+                        </a>
+                    </li>
+
+                    @for (int i = startPage; i <= endPage; i++)
+                    {
+                        <li class="page-item @(i == currentPage ? "active" : "")">
+                            <a class="page-link"
+                               href="@Url.Action("Index", new { staffPage = i, customerPage = Model.CustomerPage, productPage = Model.ProductPage, ProductFilterBrand = Model.ProductFilterBrand, ProductFilterCategory = Model.ProductFilterCategory })">
+                                @i
+                            </a>
+                        </li>
+                    }
+
+               
+                    <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                        <a class="page-link"
+                           href="@Url.Action("Index", new { staffPage = currentPage + 1, customerPage = Model.CustomerPage, productPage = Model.ProductPage, ProductFilterBrand = Model.ProductFilterBrand, ProductFilterCategory = Model.ProductFilterCategory })">
+                            &raquo;
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+        }
+    </div>
+
+    <!-- CUSTOMER SECTION -->
+    <div class="col-md-4">
+        <div class="row">
+            <div class="col-md-6">
+                <h3>Customers</h3>
+            </div>
+            <div class="col-md-6">
+                <button type="button" class="btn btn-success mb-2" data-bs-toggle="modal" data-bs-target="#createCustomerModal">
+                    Create Customer
+                </button>
+            </div>
+        </div>
+        @{
+            var customer = Model.CustomerList.ElementAtOrDefault(Model.CustomerPage - 1);
+        }
+        @if (customer != null)
+        {
+            <div class="card p-3 mb-3">
+                <p><strong>Name:</strong> @customer.first_name @customer.last_name</p>
+                <p><strong>Email:</strong> @customer.email</p>
+                <p><strong>Phone:</strong> @customer.phone</p>
+                <p><strong>Address:</strong> @customer.street, @customer.city, @customer.state @customer.zip_code</p>
+            </div>
+
+
+            int pageSize = 20; 
+            int totalCustomers = Model.CustomerList.Count;
+            int totalPages = (int)Math.Ceiling((double)totalCustomers / pageSize);
+            int currentPage = Model.CustomerPage;
+
+            int maxPagesToShow = 10; 
+            int startPage = Math.Max(currentPage - 2, 1);
+            int endPage = Math.Min(startPage + maxPagesToShow - 1, totalPages);
+            if (endPage - startPage + 1 < maxPagesToShow)
+            {
+                startPage = Math.Max(endPage - maxPagesToShow + 1, 1);
+            }
+
+            <div class="d-flex justify-content-between">
+                <nav>
+                    <ul class="pagination">
+                     
+                        <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                            <a class="page-link" href="@Url.Action("Index", new { staffPage = Model.StaffPage, customerPage = currentPage - 1, productPage = Model.ProductPage, ProductFilterBrand = Model.ProductFilterBrand, ProductFilterCategory = Model.ProductFilterCategory })">&laquo;</a>
+                        </li>
+
+                       
+                        @for (int i = startPage; i <= endPage; i++)
+                        {
+                            <li class="page-item @(i == currentPage ? "active" : "")">
+                                <a class="page-link" href="@Url.Action("Index", new { staffPage = Model.StaffPage, customerPage = i, productPage = Model.ProductPage, ProductFilterBrand = Model.ProductFilterBrand, ProductFilterCategory = Model.ProductFilterCategory })">@i</a>
+                            </li>
+                        }
+
+                      
+                        <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                            <a class="page-link" href="@Url.Action("Index", new { staffPage = Model.StaffPage, customerPage = currentPage + 1, productPage = Model.ProductPage, ProductFilterBrand = Model.ProductFilterBrand, ProductFilterCategory = Model.ProductFilterCategory })">&raquo;</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+
+        }
+    </div>
+
+
+    <!-- PRODUCT SECTION -->
+    <div class="col-md-4">
+        <h3>Products</h3>
+
+        <!-- Filter Form -->
+        <form method="get" class="mb-2">
+            <div class="row">
+                <div class="col-md-4">
+                    <select class="form-control mb-1" name="ProductFilterBrand">
+                        <option value="">-- All Brands --</option>
+                        @foreach (var brand in Model.ProductList.Select(p => p.brands.brand_name).Distinct())
+                        {
+                            <option value="@brand" @(brand == Model.ProductFilterBrand ? "selected" : "")>@brand</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <select class="form-control mb-1" name="ProductFilterCategory">
+                        <option value="">-- All Categories --</option>
+                        @foreach (var category in Model.ProductList.Select(p => p.categories.category_name).Distinct())
+                        {
+                            <option value="@category" @(category == Model.ProductFilterCategory ? "selected" : "")>@category</option>
+                        }
+                    </select>
+
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary">Filter</button>
+
+                </div>
+            </div>
+        </form>
+
+        @{
+            var product = Model.ProductList.ElementAtOrDefault(Model.ProductPage - 1);
+        }
+        @if (product != null)
+        {
+            <div class="card p-3 mb-3">
+                @if (!string.IsNullOrEmpty(product.categories.ImagePath))
+                {
+                    <img src="@Url.Content(product.categories.ImagePath)"
+                         alt="@product.categories.category_name"
+                         class="img-fluid mb-2" style="max-height:150px;" />
+                }
+
+                <p><strong>Name:</strong> @product.product_name</p>
+                <p><strong>Brand:</strong> @product.brands.brand_name</p>
+                <p> <strong>Category:</strong> @(product.categories?.category_name ?? "NULL")</p>
+                <p><strong>Year:</strong> @product.model_year</p>
+                <p><strong>Price:</strong> @product.list_price.ToString("C")</p>
+            </div>
+            <!-- Number of products that match -->
+            <p><strong>@Model.ProductList.Count</strong> product(s) match your criteria.</p>
+
+            <div class="d-flex justify-content-between">
+              @if (Model.ProductPage > 1)
+            {<a href="@Url.Action("Index", new { staffPage = Model.StaffPage, customerPage = Model.CustomerPage, productPage = Model.ProductPage - 1, ProductFilterBrand = Model.ProductFilterBrand, ProductFilterCategory = Model.ProductFilterCategory })" class="btn btn-primary">
+                Previous</a>}
+              
+             @if (Model.ProductPage < Model.ProductList.Count)
+
+          {<a href="@Url.Action("Index", new { staffPage = Model.StaffPage, customerPage = Model.CustomerPage, productPage = Model.ProductPage + 1, ProductFilterBrand = Model.ProductFilterBrand, ProductFilterCategory = Model.ProductFilterCategory })" class="btn btn-primary">
+                Next</a>} </div>
+
+        }
+    </div>
+
+</div>
+
+
+<!<!--  STAFF MODAL  -->
+<div class="modal fade" id="createStaffModal" tabindex="-1" aria-labelledby="createStaffModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="createStaffModalLabel">Create New Staff</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                @using (Html.BeginForm("CreateStaff", "Home", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label>First Name</label>
+                        @Html.TextBox("first_name", null, new { @class = "form-control", required = "required" })
+                        @Html.ValidationMessage("first_name", "", new { @class = "text-danger" })
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Last Name</label>
+                        @Html.TextBox("last_name", null, new { @class = "form-control", required = "required" })
+                        @Html.ValidationMessage("last_name", "", new { @class = "text-danger" })
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Email</label>
+                        @Html.TextBox("email", null, new { @class = "form-control", type = "email", required = "required" })
+                        @Html.ValidationMessage("email", "", new { @class = "text-danger" })
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Phone</label>
+                        @Html.TextBox("phone", null, new { @class = "form-control", pattern = @"^\d{10}$", title = "Enter 10 digits" })
+                        @Html.ValidationMessage("phone", "", new { @class = "text-danger" })
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Store</label>
+                        @Html.DropDownList("store_id", new SelectList(ViewBag.StoreList, "store_id", "store_name"),
+                            "-- Select Store --", new { @class = "form-control", required = "required" })
+                        @Html.ValidationMessage("store_id", "", new { @class = "text-danger" })
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Manager</label>
+                        @Html.DropDownList("manager_id", new SelectList(ViewBag.ManagerList, "staff_id", "first_name"),
+                            "-- Select Manager --", new { @class = "form-control" })
+                        @Html.ValidationMessage("manager_id", "", new { @class = "text-danger" })
+                    </div>
+
+
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-success">Save Staff</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!--   CUSTOMER MODAL  -->
+<div class="modal fade" id="createCustomerModal" tabindex="-1" aria-labelledby="createCustomerModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="createCustomerModalLabel">Create New Customer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                @using (Html.BeginForm("CreateCustomer", "Home", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label>First Name</label>
+                        @Html.TextBox("first_name", null, new { @class = "form-control", required = "required" })
+                        @Html.ValidationMessage("first_name", "", new { @class = "text-danger" })
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Last Name</label>
+                        @Html.TextBox("last_name", null, new { @class = "form-control", required = "required" })
+                        @Html.ValidationMessage("last_name", "", new { @class = "text-danger" })
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Email</label>
+                        @Html.TextBox("email", null, new { @class = "form-control", type = "email", required = "required" })
+                        @Html.ValidationMessage("email", "", new { @class = "text-danger" })
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Phone</label>
+                        @Html.TextBox("phone", null, new { @class = "form-control" })
+                        @Html.ValidationMessage("phone", "", new { @class = "text-danger" })
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Street</label>
+                        @Html.TextBox("street", null, new { @class = "form-control" })
+                        @Html.ValidationMessage("street", "", new { @class = "text-danger" })
+                    </div>
+
+                    <div class="mb-3">
+                        <label>City</label>
+                        @Html.TextBox("city", null, new { @class = "form-control" })
+                        @Html.ValidationMessage("city", "", new { @class = "text-danger" })
+                    </div>
+
+                    <div class="mb-3">
+                        <label>State</label>
+                        @Html.TextBox("state", null, new { @class = "form-control" })
+                        @Html.ValidationMessage("state", "", new { @class = "text-danger" })
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Zip Code</label>
+                        @Html.TextBox("zip_code", null, new { @class = "form-control" })
+                        @Html.ValidationMessage("zip_code", "", new { @class = "text-danger" })
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-success">Save Customer</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

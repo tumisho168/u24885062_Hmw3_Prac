@@ -1,0 +1,378 @@
+﻿@model Hmw3.Models.HomeViewModel
+@{
+    ViewBag.Title = "Contact";
+}
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success">@TempData["Message"]</div>
+}
+
+<h2>sales/Order Reports</h2>
+<ul class="nav nav-tabs">
+    <li class="nav-item">
+        <a class="nav-link active" data-bs-toggle="tab" href="#sales-frequency">Sales Frequency Report</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" data-bs-toggle="tab" href="#order-history">Order History Report</a>
+    </li>
+</ul>
+
+<div class="tab-content mt-3">
+
+    <!--  Sales Frequency Tab -->
+    <div class="tab-pane fade show active" id="sales-frequency">
+        @using (Html.BeginForm("Reports", "Home", FormMethod.Get))
+        {
+            <label>Select Customer:</label>
+            <div class="d-flex align-items-center gap-2">
+                <select name="customerId" class="form-select">
+                    <option value="">All Customers</option>
+                    @foreach (var c in Model.CustomerList)
+                    {
+                        <option value="@c.customer_id" @(Model.SelectedCustomerId == c.customer_id ? "selected" : "")>
+                            @c.first_name
+                        </option>
+                    }
+                </select>
+
+                <button type="submit" class="btn btn-primary btn-sm">Generate Report</button>
+            </div>
+
+        }
+
+        @if (Model.SalesFrequency != null && Model.SalesFrequency.Any())
+        {
+            <canvas id="salesChart" width="400" height="200"></canvas>
+            <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    var ctx = document.getElementById('salesChart').getContext('2d');
+                    new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: @Html.Raw(Json.Encode(Model.SalesFrequency.Select(s => s.Month))),
+                            datasets: [{
+                                label: 'Bicycles Sold',
+                                data: @Html.Raw(Json.Encode(Model.SalesFrequency.Select(s => s.TotalSold))),
+                                backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                                borderColor: 'rgba(54, 162, 235, 1)',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: { scales: { y: { beginAtZero: true } } }
+                    });
+                });
+            </script>
+        }
+        else
+        {
+            <p>No data to display. Please select a customer and click "Generate Report".</p>
+        }
+
+        <!-- Save Sales Frequency Report -->
+        <hr />
+        <h4>Save This Report</h4>
+
+        @using (Html.BeginForm("SaveReport", "Home", FormMethod.Post, new { enctype = "multipart/form-data", id = "salesFrequencyForm" }))
+        {
+            <input type="hidden" name="Base64Data" />
+
+            <div class="row">
+                <input type="hidden" name="ReportType" value="SalesFrequency" />
+                <div class="col-md-4">
+                    <label>Filename:</label>
+                    <input type="text" name="fileName" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label>File Type:</label>
+                    <select name="fileType" class="form-control" required>
+                        <option value="pdf">PDF (Chart)</option>
+                        <option value="csv">CSV (Raw Data)</option>
+                        <option value="xlsx">Excel (Raw Data)</option>
+                    </select>
+                </div>
+                <div class="col-md-12 mt-3">
+                    <label>Description:</label>
+                    <textarea name="Description" class="form-control rich-text" rows="4"></textarea>
+                </div>
+                <br />
+                <div class="col-md-4 align-self-end">
+                    <button type="button" class="btn btn-success" onclick="submitSalesFrequencyReport()">
+                        Save Report
+                    </button>
+                </div>
+            </div>
+        }
+
+    </div>
+
+    <!--  Order History Tab -->
+    <div class="tab-pane fade" id="order-history">
+
+        <!-- Top 5 Products Pie Chart -->
+        @if (Model.TopProducts != null && Model.TopProducts.Any())
+        {
+            <h4>Top 5 Products Purchased</h4>
+            <div style="max-width:400px; margin:auto;">
+                <canvas id="topProductsChart"></canvas>
+            </div>
+
+            <script>
+               var orderHistoryTab = document.querySelector('a[href="#order-history"]');
+             orderHistoryTab.addEventListener('shown.bs.tab', function (event) {
+               var ctx = document.getElementById('topProductsChart').getContext('2d');
+                new Chart(ctx, {
+               type: 'pie',
+                data: {
+               labels: @Html.Raw(Json.Encode(Model.TopProducts.Select(p => p.Product))),
+                datasets: [{
+                data: @Html.Raw(Json.Encode(Model.TopProducts.Select(p => p.Count))),
+                backgroundColor: ['#007bff', '#28a745', '#ffc107', '#dc3545', '#6f42c1']
+            }]
+        },
+        options: { responsive: true }
+    });
+});
+            </script>
+
+            
+            <button type="button" class="btn btn-sm btn-primary mt-2" onclick="exportOrderHistoryPDF()">
+                Export Chart as PDF
+            </button>
+
+           
+            <form id="pdfExportForm" action="/Home/SaveReport" method="post">
+                <input type="hidden" name="fileName" value="OrderHistoryReport" />
+                <input type="hidden" name="fileType" value="pdf" />
+                <input type="hidden" name="ReportType" value="OrderHistory" />
+                <input type="hidden" name="Description" value="Order History PDF Export" />
+                <input type="hidden" name="Base64Data" />
+            </form>
+        }
+
+        <!-- Top 10 Customers  -->
+        @if (Model.TopCustomers != null && Model.TopCustomers.Any())
+        {
+            <h4 class="mt-4">Top 10 Customers by Quantity Purchased</h4>
+            <div class="accordion" id="orderHistoryAccordionWrapper">
+                @{
+                    int i = 0;
+                }
+                @foreach (var customer in Model.TopCustomers)
+                {
+                    var collapseId = $"collapse{i}";
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="heading-@i">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                    data-bs-target="#@collapseId" aria-expanded="false" aria-controls="@collapseId">
+                                <strong>@customer.CustomerName</strong>
+                                <span class="text-muted ms-2">(@customer.TotalQuantity items purchased)</span>
+                            </button>
+                        </h2>
+                        <div id="@collapseId" class="accordion-collapse collapse" data-bs-parent="#orderHistoryAccordionWrapper">
+                            <div class="accordion-body">
+                                <table class="table table-sm table-hover align-middle">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Product</th>
+                                            <th>Order Date</th>
+                                            <th>Quantity</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var order in customer.Orders)
+                                        {
+                                            <tr>
+                                                <td>@order.ProductName</td>
+                                                <td>@order.OrderDate.ToString("yyyy-MM-dd")</td>
+                                                <td>@order.Quantity</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    i++;
+                }
+            </div>
+        }
+        else
+        {
+            <p>No order history available.</p>
+        }
+
+        <!-- Save Order History Report -->
+        <hr />
+        <h4>Save This Report</h4>
+        @using (Html.BeginForm("SaveReport", "Home", FormMethod.Post, new { enctype = "multipart/form-data", id = "orderHistoryForm" }))
+        {
+            <div class="row">
+                <input type="hidden" name="ReportType" value="OrderHistory" />
+                <div class="col-md-4">
+                    <label>Filename:</label>
+                    <input type="text" name="fileName" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label>File Type:</label>
+                    <select name="fileType" class="form-control" required>
+                        <option value="pdf">PDF</option>
+                        <option value="csv">CSV</option>
+                        <option value="xlsx">Excel</option>
+                    </select>
+                </div>
+                <div class="col-md-12 mt-3">
+                    <label>Description:</label>
+                    <textarea name="Description" class="form-control rich-text" rows="4"></textarea>
+                </div>
+
+                <div class="col-md-2 align-self-end">
+                    <button type="submit" class="btn btn-success" id="saveReportBtn">Save Report</button>
+                </div>
+
+            </div>
+
+        }
+    </div>
+
+</div>
+
+<hr />
+<h4>Document Archive</h4>
+@if (Model.SavedReports != null && Model.SavedReports.Any())
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Filename</th>
+                <th>File Type</th>
+                <th>Report Type</th>
+                <th>Date Saved</th>
+                <th>Description</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var file in Model.SavedReports)
+            {
+                <tr>
+                    <td>@file.FileName</td>
+                    <td>@file.FileType.ToUpper()</td>
+                    <td>@file.ReportType</td>
+                    <td>@file.DateSaved.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(file.Description))
+                        {
+                            @Html.Raw(file.Description)
+                        }
+                        else
+                        {
+                            <span class="text-muted">No description</span>
+                        }
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <a href="@file.FilePath" class="btn btn-sm btn-primary me-2" download>Download</a>
+                            @using (Html.BeginForm("DeleteReport", "Home", FormMethod.Post))
+                            {
+                                @Html.Hidden("fileName", file.FileName)
+                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                            }
+                        </div>
+
+
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>No saved reports yet.</p>
+}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.tiny.cloud/1/p54jt4lab7a6q4oy2l6ntzfl0fl827x3f6gqnxqww3wfuhtj/tinymce/7/tinymce.min.js" referrerpolicy="origin"></script>
+
+<script>
+    //  TinyMCE
+    tinymce.init({
+        selector: '.rich-text',
+        height: 200,
+        menubar: false,
+        plugins: 'lists link',
+        toolbar: 'undo redo | bold italic underline | bullist numlist | link',
+        resize: true
+    });
+    //for submit button
+    function submitSalesFrequencyReport() {
+
+        tinymce.triggerSave();
+
+        const form = document.getElementById('salesFrequencyForm');
+        const fileType = form.querySelector('[name="fileType"]').value;
+
+        if (fileType === 'pdf') {
+            const chartCanvas = document.getElementById('salesChart');
+
+            if (!chartCanvas) {
+                alert("No chart to export!");
+                return;
+            }
+
+            const chartImage = chartCanvas.toDataURL('image/png');
+
+            const docDefinition = {
+                content: [
+                    { text: 'Sales Frequency Report', style: 'header' },
+                    { text: 'Generated: ' + new Date().toLocaleString(), margin: [0, 0, 0, 10] },
+                    { image: chartImage, width: 400, alignment: 'center' }
+                ],
+                styles: {
+                    header: { fontSize: 18, bold: true, alignment: 'center' }
+                }
+            };
+
+            pdfMake.createPdf(docDefinition).getBase64(function (base64Data) {
+                form.querySelector('[name="Base64Data"]').value = base64Data;
+                form.submit();
+            });
+        } else {
+           
+            form.submit();
+        }
+    }
+
+    function exportOrderHistoryPDF() {
+        const chartCanvas = document.getElementById('topProductsChart');
+        if (!chartCanvas) {
+            alert("No chart available to export!");
+            return;
+        }
+
+        const chartImage = chartCanvas.toDataURL('image/png');
+        const form = document.getElementById('pdfExportForm');
+
+        const docDefinition = {
+            content: [
+                { text: 'Order History Report', style: 'header' },
+                { text: 'Generated: ' + new Date().toLocaleString(), margin: [0, 0, 0, 10] },
+                { image: chartImage, width: 400, alignment: 'center' }
+            ],
+            styles: {
+                header: { fontSize: 18, bold: true, alignment: 'center' }
+            }
+        };
+
+        pdfMake.createPdf(docDefinition).getBase64(function (base64Data) {
+            form.querySelector('[name="Base64Data"]').value = base64Data;
+            form.submit();
+        });
+    }
+</script>
